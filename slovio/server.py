@@ -16,14 +16,32 @@ async def get():
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
     await websocket.accept()
+
     try:
         while True:
             data = await websocket.receive_text()
+
             try:
                 # Use "chat" event for standard responses
                 response = await run(data, use_vision=False)
-                await websocket.send_json({"type": "chat", "payload": {"text": response}})
+
+                await websocket.send_json({
+                    "type": "chat",
+                    "payload": {"text": response}
+                })
+
             except Exception as e:
-                await websocket.send_json({"type": "log", "payload": {"message": f"System Error: {str(e)}", "level": "error"}})
+                try:
+                    await websocket.send_json({
+                        "type": "log",
+                        "payload": {
+                            "message": f"System Error: {str(e)}",
+                            "level": "error"
+                        }
+                    })
+
+                except WebSocketDisconnect:
+                    print("Client disconnected")
+
     except WebSocketDisconnect:
-        pass
+        print("Client disconnected")
